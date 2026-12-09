@@ -56,12 +56,12 @@ This is an early alpha. Known limitations:
     saves, because you now own X and the shop treats it as bought. Deliberate: blocking it
     would make "Shop - X" unbuyable and strand whatever the seed put there.
 
-- **Equipment the save lost is given back on connect.** If the game closes before the next
-  autosave, an item received just before never reaches the save. On each connect the client
-  re-checks the equipment it already received and gives back what is missing. Two
-  exceptions: dyes are never given back (only the worn dye is kept by the game, so it would
-  undo the colour you picked at the tailor), and weapons only while Ezio holds one (an empty
-  weapon list is how a mission's scripted disarm looks, and re-arming him would break it).
+- **Equipment received right before the game closes can be lost.** If no autosave runs
+  between receiving an item and closing the game, the item never reaches the save. v0.1.11
+  tried to give such items back on connect, but the weapon and armour lists only hold what
+  Ezio carries - not everything he was ever given - so it re-equipped the same items at
+  every launch and crashed the game for one player. That re-check is off since v0.1.11.1.
+
 - **Disarm Trap** takes Ezio's weapons for 5 minutes, then gives them back. What it takes is
   written to `AC2AP_disarm.txt` first, so quitting or crashing mid-trap costs nothing: the
   weapons come back once you are in game again (verified, including a save written while

@@ -53,7 +53,7 @@ constexpr int64_t TRAP_DISARM = 20240012104;        // weapons taken for DISARM_
 namespace {
 
 // Printed at startup: support reports are unreadable without knowing the build.
-#define AC2AP_VERSION "v0.1.11-alpha"
+#define AC2AP_VERSION "v0.1.11.1-alpha"
 
 std::string g_dir;          // folder of the .asi
 bool g_hmon = false;        // dev: health/death monitor (toggled by the `hmon` cmd)
@@ -1359,6 +1359,14 @@ DWORD WINAPI worker(LPVOID) {
         if (GetTickCount64() >= next_inv_tick) {
             next_inv_tick = GetTickCount64() + 2000;
             disarm_tick();
+            // The on-connect equipment re-check shipped in v0.1.11 is OFF. Its premise was
+            // wrong: the weapon and armour containers hold what Ezio CARRIES, not everything
+            // he was ever given - a sword replaced by a newer one leaves the list, as with a
+            // purchase. So every launch it found the same items "missing" (26 for one player,
+            // 11 of them weapons) and gave them all back at once through the give handler,
+            // which equips each one: eleven weapon swaps within a second at load, then the game
+            // crashed - every launch, a crash loop. reconcile_todo is never filled now; the
+            // `reconcile` debug command keeps the function reachable for further study.
             if (!reconcile_todo.empty() && ac2ap::inv::logical()) {
                 if (!reconcile_prefetched) {
                     std::vector<uint32_t> v(reconcile_todo.begin(), reconcile_todo.end());
@@ -1382,9 +1390,7 @@ DWORD WINAPI worker(LPVOID) {
         while (!item_queue.empty()) {
             auto [idx, item] = item_queue.front();
             if (idx <= applied_index) {           // already applied (resync/reconnect)
-                if (auto fit = g_item_forge.find(item); fit != g_item_forge.end() &&
-                    reconcile_todo.insert(fit->second).second)
-                    reconcile_prefetched = false;   // new batch: one heap walk for it
+                // No re-check of these on connect any more (v0.1.11 did one, see below).
                 item_queue.erase(item_queue.begin());
                 continue;
             }
